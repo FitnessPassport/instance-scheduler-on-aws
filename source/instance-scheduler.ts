@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
-import { App, DefaultStackSynthesizer, StackSynthesizer } from "aws-cdk-lib";
+import { App, DefaultStackSynthesizer, PermissionsBoundary, StackSynthesizer } from "aws-cdk-lib";
 import { getSolutionContext } from "./instance-scheduler/lib/cdk-context";
 import { InstanceSchedulerStack } from "./instance-scheduler/lib/instance-scheduler-stack";
 import { SpokeStack } from "./instance-scheduler/lib/remote-stack";
 interface AppProps {
   solutionVersion: string;
   synthesizer: StackSynthesizer;
+  permissionsBoundary?: PermissionsBoundary;
 }
 
 function addAppStacks(app: App, props: AppProps): void {
@@ -20,6 +21,7 @@ function addAppStacks(app: App, props: AppProps): void {
     solutionName: solutionDetails.solutionName,
     solutionVersion: props.solutionVersion,
     analyticsReporting: false,
+    permissionsBoundary: props.permissionsBoundary,
   });
 
   new SpokeStack(app, "instance-scheduler-on-aws-remote", {
@@ -29,6 +31,7 @@ function addAppStacks(app: App, props: AppProps): void {
     solutionName: solutionDetails.solutionName,
     solutionVersion: props.solutionVersion,
     analyticsReporting: false,
+    permissionsBoundary: props.permissionsBoundary,
   });
 }
 
@@ -55,7 +58,12 @@ function main(): void {
 
   const app = new App();
 
-  addAppStacks(app, { solutionVersion, synthesizer });
+  const permissionsBoundaryName = process.env.CDK_PERMISSIONS_BOUNDARY;
+  const permissionsBoundary = permissionsBoundaryName
+    ? PermissionsBoundary.fromName(permissionsBoundaryName)
+    : undefined;
+
+  addAppStacks(app, { solutionVersion, synthesizer, permissionsBoundary });
 }
 
 main();
